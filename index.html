@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة المقر البابوي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- شاشة الدخول -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-amber-950 p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-5">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 mx-auto rounded-full bg-amber-100 text-amber-800 flex items-center justify-center text-2xl font-bold">✝</div>
+        <h1 class="text-2xl font-bold text-slate-900">المقر البابوي</h1>
+        <p class="text-sm text-slate-500">نظام تسجيل وإدارة اللقاءات والزيارات والاجتماعات (بدءاً من 1/11/2026)</p>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 mt-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          متصل بالسحابة (تزامن حي بين الأجهزة)
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <label for="roleSelect" class="block text-sm font-semibold text-slate-700">
+          اختر القسم / الحساب للدخول المباشر:
+        </label>
+        <select id="roleSelect" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+          <option value="admin">مسئول المقر البابوى (صلاحية كاملة)</option>
+          <option value="it">قسم تكنولوجيا المعلومات (IT) (المواعيد اللاحقة المطلوب فيها IT فقط)</option>
+        </select>
+      </div>
+
+      <button id="loginBtn" type="button" onclick="var r=document.getElementById('roleSelect').value;document.getElementById('loginScreen').style.setProperty('display','none','important');document.getElementById('appScreen').style.setProperty('display','block','important');document.getElementById('appScreen').classList.remove('hidden');if(r==='it'){document.getElementById('currentRoleBadge').textContent='قسم تكنولوجيا المعلومات (IT) — المواعيد اللاحقة المطلوبة فقط';document.getElementById('adminHeaderActions').classList.add('hidden');document.getElementById('adminView').classList.add('hidden');document.getElementById('itView').classList.remove('hidden');}else{document.getElementById('currentRoleBadge').textContent='مسئول المقر البابوى';document.getElementById('adminHeaderActions').classList.remove('hidden');document.getElementById('adminView').classList.remove('hidden');document.getElementById('itView').classList.add('hidden');}if(typeof startSessionRole==='function')startSessionRole(r);" class="w-full bg-amber-700 hover:bg-amber-800 text-white font-semibold py-2.5 rounded-xl transition">
+        دخول النظام
+      </button>
+
+      <button id="loginCloudBtn" type="button" class="w-full border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium py-2 rounded-xl transition">
+        ☁️ إعدادات الربط السحابي
+      </button>
+    </div>
+  </div>
+
+  <!-- الشاشة الرئيسية -->
+  <div id="appScreen" class="hidden min-h-screen flex flex-col">
+    <header class="bg-slate-900 text-white px-4 py-3 shadow flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-600 flex items-center justify-center text-xl font-bold">✝</div>
+        <div>
+          <div class="font-bold text-base">نظام إدارة المقر البابوي</div>
+          <div class="flex items-center gap-2 text-xs">
+            <span id="currentRoleBadge" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium"></span>
+            <span id="cloudStatusText" class="text-emerald-400">● متصل بالسحابة (تزامن حي)</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminHeaderActions" class="flex flex-wrap items-center gap-2">
+        <button id="openEventBtn" type="button" class="bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition">
+          + تسجيل موعد / زيارة
+        </button>
+        <button id="printBtn" type="button" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium px-3.5 py-2 rounded-xl transition">
+          طباعة جدول اليوم
+        </button>
+        <button id="headerCloudBtn" type="button" class="bg-sky-700 hover:bg-sky-600 text-white text-sm font-medium px-3.5 py-2 rounded-xl transition">
+          ☁️ الربط السحابي
+        </button>
+        <button id="clearAllDataBtn" type="button" class="bg-red-900/80 hover:bg-red-800 border border-red-500/40 text-rose-100 text-xs font-semibold px-3 py-2 rounded-xl transition">
+          🗑️ مسح جميع البيانات التجريبية
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="refreshBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs px-3 py-2 rounded-xl transition">
+          تحديث البيانات
+        </button>
+        <button id="logoutBtn" type="button" class="bg-rose-700 hover:bg-rose-600 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition">
+          خروج
+        </button>
+      </div>
+    </header>
+
+    <!-- عرض مسئول المقر البابوى الكامل -->
+    <main id="adminView" class="hidden max-w-7xl w-full mx-auto p-4 space-y-6">
+      <!-- شريط تنبيه وتذكير بالمواعيد المسجلة للغد (قبل الموعد بيوم) -->
+      <section id="tomorrowReminderBanner" class="hidden bg-amber-100 border-2 border-amber-400 rounded-2xl p-4 shadow-sm space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-800 text-white">تذكير قبل الموعد بيوم</span>
+            <h2 id="tomorrowReminderTitle" class="text-sm sm:text-base font-bold text-amber-950"></h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="jumpToUpcomingBtn" type="button" class="px-3 py-1 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition">
+              عرض المواعيد القادمة
+            </button>
+            <button id="dismissTomorrowReminderBtn" type="button" class="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-50 text-amber-900 border border-amber-300 text-xs font-bold transition">
+              إخفاء التنبيه
+            </button>
+          </div>
+        </div>
+        <div id="tomorrowReminderItems" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+      </section>
+
+      <!-- شريط ملخص سريع -->
+      <section class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <div class="text-xs text-slate-500 font-semibold">سجلات اليوم المحدد</div>
+            <div id="kpiDayTotal" class="text-2xl font-bold text-slate-900 mt-0.5">0</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">اليوم</span>
+        </div>
+        <div class="bg-white border border-amber-200 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <div class="text-xs text-amber-800 font-semibold">مواعيد لاحقة قادمة</div>
+            <div id="kpiUpcomingTotal" class="text-2xl font-bold text-amber-950 mt-0.5">0</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-900">قادم</span>
+        </div>
+        <div class="bg-white border border-slate-300 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <div class="text-xs text-slate-700 font-semibold">سجل المواعيد والزيارات</div>
+            <div id="kpiArchiveTotal" class="text-2xl font-bold text-slate-900 mt-0.5">0</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 text-slate-800">السجل</span>
+        </div>
+        <div class="bg-white border border-indigo-200 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <div class="text-xs text-indigo-800 font-semibold">مواعيد قادمة تتطلب IT</div>
+            <div id="kpiItTotal" class="text-2xl font-bold text-indigo-950 mt-0.5">0</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-900">IT</span>
+        </div>
+      </section>
+
+      <!-- فلاتر البحث والتصفية -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">التاريخ (من 2026-11-01)</label>
+          <input id="adminDateFilter" type="date" min="2026-11-01" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">الدور</label>
+          <select id="adminFloorFilter" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="all">جميع الأدوار</option>
+            <option value="الدور الأرضي">الدور الأرضي</option>
+            <option value="الدور الأول">الدور الأول</option>
+            <option value="الدور الثاني">الدور الثاني</option>
+            <option value="الدور الرابع">الدور الرابع</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">تصفية خاصة</label>
+          <select id="adminSpecialFilter" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="all">الكل</option>
+            <option value="event">مواعيد القاعات المجدولة فقط</option>
+            <option value="visit">الزيارات والاستقبالات فقط</option>
+            <option value="it_only">يتطلب حضور / تجهيز IT فقط</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">بحث سريع</label>
+          <input id="adminSearchInput" type="text" placeholder="بحث باسم الضيف، المضيف، الجهة، أو الموضوع..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </section>
+
+      <!-- المواعيد المسجلة لاحقاً (القادمة) - مخفية افتراضياً وتُفتح عند الحاجة -->
+      <section id="upcomingSection" class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-base font-bold text-amber-950">المواعيد المسجلة لاحقاً (القادمة) للقاعات المجدولة</h2>
+            <span id="adminUpcomingCount" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-200 text-amber-950">0 موعد قادم</span>
+          </div>
+          <button id="toggleUpcomingBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition">
+            فتح المواعيد القادمة
+          </button>
+        </div>
+        <div id="adminUpcomingList" class="hidden space-y-2"></div>
+      </section>
+
+      <!-- أولاً: القاعات المجدولة بالمواعيد -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+        <h2 class="text-base font-bold text-slate-900 border-r-4 border-amber-600 pr-2.5">أولاً: القاعات المجدولة بالمواعيد (تخضع لفحص التضارب وحالة التوافر)</h2>
+        <div id="scheduledRoomsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- ثانياً: أماكن الزيارات والاستقبالات -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+        <h2 class="text-base font-bold text-slate-900 border-r-4 border-sky-600 pr-2.5">ثانياً: أماكن الزيارات والاستقبالات (تسجيل الزيارات)</h2>
+        <div id="visitPlacesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+      </section>
+
+      <!-- سجل المواعيد والزيارات لليوم المحدد -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">سجل المواعيد والزيارات لليوم المحدد</h2>
+          <span id="adminDayCount" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">0 سجل</span>
+        </div>
+        <div id="adminDayList" class="overflow-x-auto"></div>
+      </section>
+
+      <!-- سجل المواعيد والزيارات (مخفي افتراضياً ويُفتح عند الحاجة) -->
+      <section class="bg-slate-50 border border-slate-300 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-base font-bold text-slate-900">سجل المواعيد والزيارات</h2>
+            <span id="adminArchiveCount" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-900">0 سجل</span>
+          </div>
+          <button id="toggleArchiveBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">
+            فتح السجل
+          </button>
+        </div>
+        <div id="adminArchiveList" class="hidden space-y-2"></div>
+      </section>
+    </main>
+
+    <!-- عرض قسم تكنولوجيا المعلومات (IT): المواعيد اللاحقة المطلوب فيها وجودهم فقط -->
+    <main id="itView" class="hidden max-w-4xl w-full mx-auto p-4 space-y-4">
+      <!-- تنبيه مواعيد IT المقررة غداً -->
+      <section id="itTomorrowBanner" class="hidden bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-4 shadow-sm space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-700 text-white">تذكير قبل الموعد بيوم (IT)</span>
+          <span id="itTomorrowTitle" class="text-sm font-bold text-indigo-950"></span>
+        </div>
+        <div id="itTomorrowItems" class="space-y-1.5"></div>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">المواعيد اللاحقة المطلوب فيها حضور / تجهيز IT</h2>
+          <p class="text-xs text-slate-500">عرض مخصص لقسم تكنولوجيا المعلومات للمواعيد القادمة فقط التي تتطلب وجودهم دون باقي تفاصيل النظام.</p>
+        </div>
+        <span id="itUpcomingCount" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">0 موعد لـ IT</span>
+      </section>
+      <section id="itUpcomingList" class="space-y-3"></section>
+    </main>
+  </div>
+
+  <!-- نافذة تسجيل موعد / زيارة -->
+  <div id="eventModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 id="modalTitleText" class="text-lg font-bold text-slate-900">تسجيل موعد / زيارة</h3>
+        <button id="closeEventXBtn" type="button" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+
+      <form id="eventForm" class="space-y-3">
+        <input id="evEntryType" type="hidden" value="event" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">المكان / القاعة *</label>
+            <select id="evLocation" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+              <optgroup label="القاعات المجدولة بالمواعيد">
+                <option value="الدور الثاني - قاعة الاجتماعات والضيافة">الدور الثاني - قاعة الاجتماعات والضيافة</option>
+                <option value="الدور الرابع - قاعة الاجتماعات">الدور الرابع - قاعة الاجتماعات</option>
+                <option value="الدور الرابع - الكنيسة">الدور الرابع - الكنيسة</option>
+              </optgroup>
+              <optgroup label="أماكن الزيارات والاستقبالات">
+                <option value="الدور الأرضي - قاعة كبار الزوار">الدور الأرضي - قاعة كبار الزوار</option>
+                <option value="الدور الأرضي - مكتب الأرضي">الدور الأرضي - مكتب الأرضي</option>
+                <option value="الدور الأول - مكتب قداسة البابا">الدور الأول - مكتب قداسة البابا</option>
+                <option value="الدور الأول - صالون وسفرة الدور الأول">الدور الأول - صالون وسفرة الدور الأول</option>
+                <option value="الدور الرابع - صالون وسفرة الدور الرابع">الدور الرابع - صالون وسفرة الدور الرابع</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">التاريخ * (بدءاً من 1/11/2026)</label>
+            <input id="evDate" type="date" min="2026-11-01" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">وقت البداية *</label>
+            <input id="evStartTime" type="time" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">وقت النهاية *</label>
+            <input id="evEndTime" type="time" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">الموضوع / اسم المضيف *</label>
+            <input id="evTitle" type="text" required placeholder="مثال: اجتماع أو زيارة / اسم المضيف" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">الجهة / الصفة / اسم الضيف</label>
+            <input id="evEntity" type="text" placeholder="مثال: الديوان / اسم الضيف" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">الضيافة والحالة</label>
+            <input id="evHospitality" type="text" placeholder="مثال: ضيافة كاملة / مؤكد" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div class="flex items-end pb-1">
+            <label class="flex items-center gap-2 text-sm font-semibold text-indigo-950 cursor-pointer">
+              <input id="evRequiresIt" type="checkbox" class="w-4 h-4 rounded text-indigo-600" />
+              <span>يتطلب حضور أو تجهيز IT</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- خيارات وتفاصيل الاحتياجات المطلوبة من IT -->
+        <div id="itDetailsBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2.5">
+          <div class="text-xs font-bold text-indigo-950">الاحتياجات المطلوبة من قسم تكنولوجيا المعلومات (IT):</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-slate-800">
+            <label class="flex items-center gap-1.5 bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5 cursor-pointer">
+              <input type="checkbox" class="it-req-opt" value="صوتيات وميكروفونات" />
+              <span>صوتيات وميكروفونات</span>
+            </label>
+            <label class="flex items-center gap-1.5 bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5 cursor-pointer">
+              <input type="checkbox" class="it-req-opt" value="بروجيكتور / شاشة عرض" />
+              <span>بروجيكتور / شاشة</span>
+            </label>
+            <label class="flex items-center gap-1.5 bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5 cursor-pointer">
+              <input type="checkbox" class="it-req-opt" value="بث مباشر" />
+              <span>بث مباشر</span>
+            </label>
+            <label class="flex items-center gap-1.5 bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5 cursor-pointer">
+              <input type="checkbox" class="it-req-opt" value="Zoom / اجتماع عن بُعد" />
+              <span>Zoom / عن بُعد</span>
+            </label>
+            <label class="flex items-center gap-1.5 bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5 cursor-pointer">
+              <input type="checkbox" class="it-req-opt" value="إنترنت وشبكة" />
+              <span>إنترنت وشبكة</span>
+            </label>
+            <label class="flex items-center gap-1.5 bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5 cursor-pointer">
+              <input type="checkbox" class="it-req-opt" value="تصوير / تسجيل" />
+              <span>تصوير / تسجيل</span>
+            </label>
+          </div>
+          <input id="evItNotes" type="text" placeholder="تفاصيل أو ملاحظات إضافية لـ IT..." class="w-full border border-indigo-200 bg-white rounded-xl px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ملاحظات سرية (تظهر للإدارة فقط)</label>
+          <textarea id="evSecretNotes" rows="2" placeholder="أي ملاحظات خاصة..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="cancelEventBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            إلغاء
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold">
+            حفظ ومزامنة
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة الربط السحابي -->
+  <div id="cloudModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-lg font-bold text-slate-900">إعدادات الربط السحابي (Supabase)</h3>
+        <button id="closeCloudXBtn" type="button" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+          <input id="cloudUrlInput" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" dir="ltr" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon / Publishable Key</label>
+          <input id="cloudKeyInput" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" dir="ltr" />
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="closeCloudBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm text-slate-700">إغلاق</button>
+        <button id="saveCloudBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold">حفظ وتفعيل الاتصال السحابي</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SUPABASE_URL = "https://wwqwnmzinvryrnyrpqkk.supabase.co";
+    const DEFAULT_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3cXdubXppbnZyeXJueXJwcmtrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA0MDkwNDQsImV4cCI6MjA3NTk4NTA0NH0.F15q6wrcu6MZSS4mLruMmmdoQgRJGm7Btupciz5h-Us";
+    const MIN_START_DATE = "2026-11-01";
+
+    const SCHEDULED_ROOMS = [
+      { floor: "الدور الثاني", name: "قاعة الاجتماعات والضيافة", full: "الدور الثاني - قاعة الاجتماعات والضيافة" },
+      { floor: "الدور الرابع", name: "قاعة الاجتماعات", full: "الدور الرابع - قاعة الاجتماعات" },
+      { floor: "الدور الرابع", name: "الكنيسة", full: "الدور الرابع - الكنيسة" }
+    ];
+
+    const VISIT_PLACES = [
+      { floor: "الدور الأرضي", name: "قاعة كبار الزوار", full: "الدور الأرضي - قاعة كبار الزوار" },
+      { floor: "الدور الأرضي", name: "مكتب الأرضي", full: "الدور الأرضي - مكتب الأرضي" },
+      { floor: "الدور الأول", name: "مكتب قداسة البابا", full: "الدور الأول - مكتب قداسة البابا" },
+      { floor: "الدور الأول", name: "صالون وسفرة الدور الأول", full: "الدور الأول - صالون وسفرة الدور الأول" },
+      { floor: "الدور الرابع", name: "صالون وسفرة الدور الرابع", full: "الدور الرابع - صالون وسفرة الدور الرابع" }
+    ];
+
+    const ALL_PLACES = [...SCHEDULED_ROOMS, ...VISIT_PLACES];
+
+    let supabaseClient = null;
+    let currentRole = null;
+    let eventsCache = [];
+    let isUpcomingOpen = false;
+    let isArchiveOpen = false;
+    let reminderDismissed = false;
+
+    function formatLocalDateISO(dateObj) {
+      return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`;
+    }
+
+    function getRealTodayISO() {
+      const iso = formatLocalDateISO(new Date());
+      return iso < MIN_START_DATE ? MIN_START_DATE : iso;
+    }
+
+    function getTomorrowISO(baseDateObj = new Date()) {
+      const d = new Date(baseDateObj.getFullYear(), baseDateObj.getMonth(), baseDateObj.getDate() + 1);
+      const iso = formatLocalDateISO(d);
+      return iso < MIN_START_DATE ? MIN_START_DATE : iso;
+    }
+
+    function getTodayISO() {
+      return getRealTodayISO();
+    }
+
+    function isEventFinishedNow(ev, nowDateObj = new Date()) {
+      const evDate = getEvDate(ev);
+      if (!evDate) return false;
+      const todayISO = formatLocalDateISO(nowDateObj);
+      if (evDate < todayISO) return true;
+      if (evDate > todayISO) return false;
+
+      const endStr = String(getEvEnd(ev) || "").trim();
+      const startStr = String(getEvStart(ev) || "").trim();
+      const refTimeStr = endStr || startStr;
+      if (!refTimeStr) return false;
+
+      const parts = refTimeStr.split(":");
+      if (parts.length < 2) return false;
+      const hh = Number(parts[0]);
+      const mm = Number(parts[1]);
+      if (Number.isNaN(hh) || Number.isNaN(mm)) return false;
+
+      const evEndMinutes = hh * 60 + mm;
+      const nowMinutes = nowDateObj.getHours() * 60 + nowDateObj.getMinutes();
+      return nowMinutes > evEndMinutes;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function extractFloorFromLocation(loc) {
+      const text = String(loc || "");
+      const floors = ["الدور الأرضي", "الدور الأول", "الدور الثاني", "الدور الثالث", "الدور الرابع", "الدور الخامس"];
+      const direct = floors.find((f) => text.includes(f));
+      if (direct) return direct;
+      const matchedPlace = ALL_PLACES.find((p) => text.includes(p.name));
+      return matchedPlace ? matchedPlace.floor : "الدور الرابع";
+    }
+
+    function eventMatchesFloor(ev, floorFilter) {
+      if (floorFilter === "all") return true;
+      const loc = getEvLocation(ev);
+      const evFloor = String(ev.floor || "");
+      if (loc.includes(floorFilter) || evFloor.includes(floorFilter)) return true;
+      return ALL_PLACES.some((p) => p.floor === floorFilter && loc.includes(p.name));
+    }
+
+    function getEvTitle(ev) {
+      return ev.title || ev.subject || ev.meeting_title || ev.host_name || ev.guest_name || ev.name || "موعد بدون عنوان";
+    }
+    function getEvEntity(ev) {
+      return ev.entity || ev.organization || ev.department || ev.guest_name || "";
+    }
+    function getEvLocation(ev) {
+      return ev.location || ev.room || ev.hall || ev.place || "";
+    }
+    function getEvDate(ev) {
+      return String(ev.event_date || ev.date || "").slice(0, 10);
+    }
+    function getEvStart(ev) {
+      return ev.start_time || ev.time_from || ev.time || "";
+    }
+    function getEvEnd(ev) {
+      return ev.end_time || ev.time_to || "";
+    }
+    function getEvItNotes(ev) {
+      return ev.it_notes || ev.it_requirements || ev.it_details || "";
+    }
+    function getEvHospitality(ev) {
+      return ev.hospitality_status || ev.hospitality || "";
+    }
+    function getEvSecretNotes(ev) {
+      return ev.secret_notes || ev.notes || "";
+    }
+    function getEvType(ev) {
+      return ev.record_type || ev.entry_type || ev.type || "event";
+    }
+
+    function getCloudConfig() {
+      return {
+        url: (localStorage.getItem("papal_sb_url") || DEFAULT_SUPABASE_URL).trim(),
+        key: (localStorage.getItem("papal_sb_key") || DEFAULT_SUPABASE_KEY).trim()
+      };
+    }
+
+    function initSupabase() {
+      const { url, key } = getCloudConfig();
+      const statusEl = document.getElementById("cloudStatusText");
+      if (url && key && window.supabase && typeof window.supabase.createClient === "function") {
+        supabaseClient = window.supabase.createClient(url, key);
+        if (statusEl) {
+          statusEl.textContent = "● متصل بالسحابة (تزامن حي)";
+          statusEl.className = "text-emerald-400";
+        }
+      } else {
+        supabaseClient = null;
+        if (statusEl) {
+          statusEl.textContent = "● وضع محلي (غير متصل)";
+          statusEl.className = "text-amber-300";
+        }
+      }
+    }
+
+    function openCloudModal() {
+      const { url, key } = getCloudConfig();
+      document.getElementById("cloudUrlInput").value = url;
+      document.getElementById("cloudKeyInput").value = key;
+      document.getElementById("cloudModal").classList.remove("hidden");
+    }
+
+    function closeCloudModal() {
+      document.getElementById("cloudModal").classList.add("hidden");
+    }
+
+    function saveCloudConfig() {
+      localStorage.setItem("papal_sb_url", document.getElementById("cloudUrlInput").value.trim());
+      localStorage.setItem("papal_sb_key", document.getElementById("cloudKeyInput").value.trim());
+      closeCloudModal();
+      initSupabase();
+      refreshEvents();
+    }
+
+    function startSessionRole(role) {
+      currentRole = role === "it" ? "it" : "admin";
+      reminderDismissed = false;
+      if (currentRole === "admin") {
+        const currentFilter = document.getElementById("adminDateFilter").value;
+        if (!currentFilter || currentFilter < MIN_START_DATE) {
+          document.getElementById("adminDateFilter").value = getTodayISO();
+        }
+      }
+      refreshEvents();
+    }
+
+    function logout() {
+      currentRole = null;
+      document.getElementById("appScreen").style.setProperty("display", "none", "important");
+      document.getElementById("appScreen").classList.add("hidden");
+      document.getElementById("loginScreen").style.setProperty("display", "flex", "important");
+      document.getElementById("loginScreen").classList.remove("hidden");
+    }
+
+    async function refreshEvents() {
+      if (!supabaseClient) {
+        renderCurrentRoleView();
+        return;
+      }
+      const { data, error } = await supabaseClient
+        .from("papal_events")
+        .select("*");
+
+      if (error) {
+        console.error("خطأ في جلب المواعيد:", error);
+        return;
+      }
+      eventsCache = (Array.isArray(data) ? data : []).filter((ev) => getEvDate(ev) >= MIN_START_DATE);
+      eventsCache.sort((a, b) => (getEvDate(a) + " " + getEvStart(a)).localeCompare(getEvDate(b) + " " + getEvStart(b)));
+      renderCurrentRoleView();
+    }
+
+    async function cancelRecordById(id) {
+      if (!supabaseClient) return alert("الربط السحابي غير مفعّل.");
+      const targetEv = eventsCache.find((item) => String(item.id) === String(id));
+      const kindWord = targetEv && getEvType(targetEv) === "visit" ? "الزيارة" : "الموعد";
+      const label = targetEv ? `${kindWord} «${getEvTitle(targetEv)}» بتاريخ ${getEvDate(targetEv)}` : "هذا السجل";
+      if (!confirm(`هل أنت متأكد من إلغاء ${label}؟`)) return;
+
+      const { error } = await supabaseClient.from("papal_events").delete().eq("id", id);
+      if (error) {
+        console.error("خطأ أثناء الإلغاء:", error);
+        alert("تعذر الإلغاء: " + (error.message || "خطأ غير معروف"));
+        return;
+      }
+
+      eventsCache = eventsCache.filter((item) => String(item.id) !== String(id));
+      renderCurrentRoleView();
+      await refreshEvents();
+    }
+
+    async function clearAllExperimentalData() {
+      if (!supabaseClient) return alert("الربط السحابي غير مفعّل.");
+      const firstConfirm = confirm("تحذير: سيتم مسح جميع المواعيد والزيارات المسجلة حالياً في قاعدة البيانات السحابية لبدء التشغيل الفعلي من 1/11/2026. هل تريد المتابعة؟");
+      if (!firstConfirm) return;
+      const secondConfirm = confirm("تأكيد نهائي: هل أنت متأكد من مسح جميع البيانات السابقة بالكامل؟");
+      if (!secondConfirm) return;
+
+      const { error } = await supabaseClient.from("papal_events").delete().neq("id", "");
+      if (error) {
+        console.error("خطأ أثناء مسح البيانات:", error);
+        alert("تعذر مسح جميع البيانات: " + (error.message || "خطأ غير معروف"));
+        return;
+      }
+
+      eventsCache = [];
+      renderCurrentRoleView();
+      alert("تم مسح جميع البيانات التجريبية بنجاح. النظام جاهز الآن للتسجيل الفعلي بداية من 1/11/2026.");
+    }
+
+    function renderCurrentRoleView() {
+      if (currentRole === "admin") renderAdminView();
+      else if (currentRole === "it") renderItUpcomingOnlyView();
+    }
+
+    function renderTomorrowReminder(nowDateObj) {
+      const tomorrowISO = getTomorrowISO(nowDateObj);
+      const tomorrowEvents = eventsCache.filter((ev) => !isEventFinishedNow(ev, nowDateObj) && getEvDate(ev) === tomorrowISO);
+
+      const adminBanner = document.getElementById("tomorrowReminderBanner");
+      if (tomorrowEvents.length === 0 || reminderDismissed) {
+        adminBanner.classList.add("hidden");
+      } else {
+        adminBanner.classList.remove("hidden");
+        document.getElementById("tomorrowReminderTitle").textContent =
+          `لديك ${tomorrowEvents.length} ${tomorrowEvents.length === 1 ? "موعد / زيارة مسجل" : "مواعيد / زيارات مسجلة"} غداً (${tomorrowISO}):`;
+        document.getElementById("tomorrowReminderItems").innerHTML = tomorrowEvents.map((ev) => {
+          const kindLabel = getEvType(ev) === "visit" ? "زيارة" : "موعد";
+          const ent = getEvEntity(ev);
+          return `
+            <div class="bg-white/95 border border-amber-300 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <span class="font-bold text-amber-900">[${kindLabel}]</span>
+                <strong class="text-slate-900">${escapeHtml(getEvTitle(ev))}</strong>
+                ${ent ? `<span class="text-slate-500">(${escapeHtml(ent)})</span>` : ""}
+                <span class="text-slate-600"> — ${escapeHtml(getEvLocation(ev))}</span>
+              </div>
+              <span class="font-bold text-amber-950 bg-amber-100 px-2 py-0.5 rounded">${escapeHtml(getEvStart(ev))}${getEvEnd(ev) ? " - " + escapeHtml(getEvEnd(ev)) : ""}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const itTomorrowEvents = tomorrowEvents.filter((ev) => Boolean(ev.requires_it));
+      const itBanner = document.getElementById("itTomorrowBanner");
+      if (itTomorrowEvents.length === 0) {
+        itBanner.classList.add("hidden");
+      } else {
+        itBanner.classList.remove("hidden");
+        document.getElementById("itTomorrowTitle").textContent =
+          `يوجد ${itTomorrowEvents.length} ${itTomorrowEvents.length === 1 ? "موعد" : "مواعيد"} غداً (${tomorrowISO}) تتطلب تجهيز / حضور IT`;
+        document.getElementById("itTomorrowItems").innerHTML = itTomorrowEvents.map((ev) => {
+          const notes = getEvItNotes(ev);
+          return `
+            <div class="bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <strong class="text-slate-900">${escapeHtml(getEvTitle(ev))}</strong>
+                <span class="text-slate-600"> — ${escapeHtml(getEvLocation(ev))}</span>
+                ${notes ? `<span class="text-indigo-800"> (${escapeHtml(notes)})</span>` : ""}
+              </div>
+              <span class="font-bold text-indigo-900 bg-indigo-100 px-2 py-0.5 rounded">${escapeHtml(getEvStart(ev))}${getEvEnd(ev) ? " - " + escapeHtml(getEvEnd(ev)) : ""}</span>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    function renderItUpcomingOnlyView() {
+      const now = new Date();
+      const today = getRealTodayISO();
+      renderTomorrowReminder(now);
+      const upcomingItEvents = eventsCache.filter((ev) => !isEventFinishedNow(ev, now) && getEvDate(ev) >= today && Boolean(ev.requires_it));
+      document.getElementById("itUpcomingCount").textContent = `${upcomingItEvents.length} موعد لـ IT`;
+      const container = document.getElementById("itUpcomingList");
+
+      if (upcomingItEvents.length === 0) {
+        container.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-sm text-slate-500">لا توجد مواعيد لاحقة تتطلب حضور أو تجهيز قسم تكنولوجيا المعلومات حالياً.</div>`;
+        return;
+      }
+
+      container.innerHTML = upcomingItEvents.map((ev) => {
+        const notes = getEvItNotes(ev);
+        return `
+          <div class="bg-white border border-indigo-200 rounded-2xl p-4 shadow-sm space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                ${escapeHtml(getEvDate(ev))} | ${escapeHtml(getEvStart(ev))}${getEvEnd(ev) ? " - " + escapeHtml(getEvEnd(ev)) : ""}
+              </span>
+              <span class="text-xs font-semibold text-slate-600">${escapeHtml(getEvLocation(ev))}</span>
+            </div>
+            <div class="text-base font-bold text-slate-900">${escapeHtml(getEvTitle(ev))}</div>
+            ${notes ? `<div class="text-sm text-indigo-900 bg-indigo-50/70 rounded-xl p-2.5"><strong>متطلبات التجهيز الفني:</strong> ${escapeHtml(notes)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function buildDetailedCardHtml(ev, badgeClass, timeBgClass, allowCancel = true) {
+      const itNotes = getEvItNotes(ev);
+      const ent = getEvEntity(ev);
+      const hosp = getEvHospitality(ev);
+      const secret = getEvSecretNotes(ev);
+      const typeLabel = getEvType(ev) === "visit" ? "زيارة" : "موعد";
+
+      return `
+        <div class="bg-white border ${badgeClass} rounded-xl p-3.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-slate-900 text-sm">
+              <span class="px-2 py-0.5 ml-1.5 text-[11px] rounded bg-slate-100 text-slate-700">${typeLabel}</span>
+              ${escapeHtml(getEvTitle(ev))}
+              ${ent ? `<span class="text-xs font-normal text-slate-500">(${escapeHtml(ent)})</span>` : ""}
+              ${ev.requires_it ? '<span class="mr-2 px-2 py-0.5 text-xs rounded bg-indigo-100 text-indigo-800">يتطلب IT</span>' : ""}
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold ${timeBgClass} px-3 py-1.5 rounded-lg">
+                ${escapeHtml(getEvDate(ev))} | ${escapeHtml(getEvStart(ev))}${getEvEnd(ev) ? " - " + escapeHtml(getEvEnd(ev)) : ""}
+              </span>
+              ${allowCancel ? `<button type="button" data-cancel-id="${escapeHtml(String(ev.id))}" class="cancel-record-btn px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">إلغاء</button>` : ""}
+            </div>
+          </div>
+          <div class="text-xs text-slate-600"><strong>المكان:</strong> ${escapeHtml(getEvLocation(ev))}${hosp ? ` — <strong>الضيافة والحالة:</strong> ${escapeHtml(hosp)}` : ""}</div>
+          ${itNotes ? `<div class="text-xs text-indigo-900 bg-indigo-50 rounded-lg px-2.5 py-1.5"><strong>احتياجات IT:</strong> ${escapeHtml(itNotes)}</div>` : ""}
+          ${secret ? `<div class="text-xs text-slate-700 bg-slate-100 rounded-lg px-2.5 py-1.5"><strong>ملاحظات سرية:</strong> ${escapeHtml(secret)}</div>` : ""}
+        </div>
+      `;
+    }
+
+    function updateUpcomingVisibilityUI() {
+      const listEl = document.getElementById("adminUpcomingList");
+      const btnEl = document.getElementById("toggleUpcomingBtn");
+      listEl.classList.toggle("hidden", !isUpcomingOpen);
+      btnEl.textContent = isUpcomingOpen ? "إخفاء المواعيد القادمة" : "فتح المواعيد القادمة";
+    }
+
+    function updateArchiveVisibilityUI() {
+      const listEl = document.getElementById("adminArchiveList");
+      const btnEl = document.getElementById("toggleArchiveBtn");
+      listEl.classList.toggle("hidden", !isArchiveOpen);
+      btnEl.textContent = isArchiveOpen ? "إخفاء السجل" : "فتح السجل";
+    }
+
+    function renderAdminView() {
+      const rawDate = document.getElementById("adminDateFilter").value || getTodayISO();
+      const refDate = rawDate < MIN_START_DATE ? MIN_START_DATE : rawDate;
+      if (document.getElementById("adminDateFilter").value !== refDate) {
+        document.getElementById("adminDateFilter").value = refDate;
+      }
+
+      const now = new Date();
+      renderTomorrowReminder(now);
+
+      const floorFilter = document.getElementById("adminFloorFilter").value;
+      const specialFilter = document.getElementById("adminSpecialFilter").value;
+      const query = (document.getElementById("adminSearchInput").value || "").trim().toLowerCase();
+
+      const matches = (ev) => {
+        const loc = getEvLocation(ev);
+        const type = getEvType(ev);
+        if (!eventMatchesFloor(ev, floorFilter)) return false;
+        if (specialFilter === "it_only" && !Boolean(ev.requires_it)) return false;
+        if (specialFilter === "visit" && type !== "visit") return false;
+        if (specialFilter === "event" && type === "visit") return false;
+        if (!query) return true;
+        const hay = `${getEvTitle(ev)} ${getEvEntity(ev)} ${loc} ${getEvDate(ev)} ${getEvItNotes(ev)} ${getEvHospitality(ev)} ${getEvSecretNotes(ev)}`.toLowerCase();
+        return hay.includes(query);
+      };
+
+      const upcomingEvents = eventsCache.filter((ev) => !isEventFinishedNow(ev, now) && getEvDate(ev) > refDate && matches(ev));
+      const dayEvents = eventsCache.filter((ev) => getEvDate(ev) === refDate && matches(ev));
+      const archiveEvents = eventsCache
+        .filter((ev) => {
+          const d = getEvDate(ev);
+          return d >= MIN_START_DATE && isEventFinishedNow(ev, now) && matches(ev);
+        })
+        .reverse();
+      const allDayRaw = eventsCache.filter((ev) => getEvDate(ev) === refDate);
+      const upcomingItCount = eventsCache.filter((ev) => !isEventFinishedNow(ev, now) && getEvDate(ev) > refDate && Boolean(ev.requires_it)).length;
+
+      document.getElementById("kpiDayTotal").textContent = String(dayEvents.length);
+      document.getElementById("kpiUpcomingTotal").textContent = String(upcomingEvents.length);
+      document.getElementById("kpiArchiveTotal").textContent = String(archiveEvents.length);
+      document.getElementById("kpiItTotal").textContent = String(upcomingItCount);
+
+      document.getElementById("adminUpcomingCount").textContent = `${upcomingEvents.length} موعد قادم`;
+      document.getElementById("adminDayCount").textContent = `${dayEvents.length} سجل`;
+      document.getElementById("adminArchiveCount").textContent = `${archiveEvents.length} سجل`;
+
+      document.getElementById("scheduledRoomsGrid").innerHTML = SCHEDULED_ROOMS
+        .filter((r) => floorFilter === "all" || r.floor === floorFilter)
+        .map((room) => {
+          const roomDayEvents = allDayRaw.filter((ev) => getEvLocation(ev).includes(room.name));
+          const busy = roomDayEvents.length > 0;
+          return `
+            <div class="border ${busy ? "border-amber-300 bg-amber-50/30" : "border-emerald-200 bg-emerald-50/20"} rounded-2xl p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-slate-500">${escapeHtml(room.floor)}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${busy ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}">${busy ? "مشغول اليوم" : "متاح"}</span>
+                </div>
+                <div class="font-bold text-slate-900 text-base">${escapeHtml(room.name)}</div>
+                <div class="text-xs text-slate-500">${busy ? `${roomDayEvents.length} موعد مسجل اليوم` : "لا توجد مواعيد مسجلة اليوم"}</div>
+              </div>
+              <button type="button" data-preset-loc="${escapeHtml(room.full)}" data-preset-type="event" class="preset-book-btn w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+                + حجز موعد في القاعة
+              </button>
+            </div>`;
+        }).join("");
+
+      document.getElementById("visitPlacesGrid").innerHTML = VISIT_PLACES
+        .filter((p) => floorFilter === "all" || p.floor === floorFilter)
+        .map((place) => {
+          const placeVisitsCount = allDayRaw.filter((ev) => getEvLocation(ev).includes(place.name) && getEvType(ev) === "visit").length;
+          return `
+            <div class="border border-slate-200 rounded-2xl p-3.5 bg-white flex flex-col justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold text-sky-700">${escapeHtml(place.floor)}</span>
+                  <span class="text-xs font-semibold text-slate-500">${placeVisitsCount} زيارات</span>
+                </div>
+                <div class="font-bold text-slate-900 text-sm">${escapeHtml(place.name)}</div>
+              </div>
+              <button type="button" data-preset-loc="${escapeHtml(place.full)}" data-preset-type="visit" class="preset-book-btn w-full py-1.5 px-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition">
+                + تسجيل زيارة
+              </button>
+            </div>`;
+        }).join("");
+
+      document.getElementById("adminUpcomingList").innerHTML = upcomingEvents.length === 0
+        ? `<div class="bg-white border border-amber-200 rounded-xl p-4 text-sm text-slate-500">لا توجد مواعيد مسجلة في تواريخ لاحقة للتاريخ المحدد (${escapeHtml(refDate)}).</div>`
+        : upcomingEvents.map((ev) => buildDetailedCardHtml(ev, "border-amber-200", "text-amber-900 bg-amber-100", true)).join("");
+
+      document.getElementById("adminArchiveList").innerHTML = archiveEvents.length === 0
+        ? `<div class="bg-white border border-slate-200 rounded-xl p-4 text-sm text-slate-500">لا توجد مواعيد أو زيارات منتهية مسجلة في السجل حالياً.</div>`
+        : archiveEvents.map((ev) => buildDetailedCardHtml(ev, "border-slate-200", "text-slate-800 bg-slate-200", true)).join("");
+
+      updateUpcomingVisibilityUI();
+      updateArchiveVisibilityUI();
+
+      document.getElementById("adminDayList").innerHTML = dayEvents.length === 0
+        ? `<div class="text-center text-sm text-slate-400 py-6">لا توجد سجلات مطابقة للبحث في هذا اليوم.</div>`
+        : `
+          <table class="w-full text-right border-collapse text-sm">
+            <thead>
+              <tr class="border-b bg-slate-50 text-slate-700">
+                <th class="p-2.5">الوقت / النوع</th>
+                <th class="p-2.5">الدور والمكان</th>
+                <th class="p-2.5">الموضوع / المضيف والجهة / الضيف</th>
+                <th class="p-2.5">قسم الـ IT والتجهيز</th>
+                <th class="p-2.5">الضيافة والحالة</th>
+                <th class="p-2.5">إجراء</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${dayEvents.map((ev) => {
+                const itNotes = getEvItNotes(ev);
+                return `
+                  <tr class="border-b hover:bg-slate-50">
+                    <td class="p-2.5 whitespace-nowrap">${escapeHtml(getEvStart(ev))}${getEvEnd(ev) ? " - " + escapeHtml(getEvEnd(ev)) : ""}<br><span class="text-xs text-slate-500">${getEvType(ev) === "visit" ? "زيارة" : "موعد"}</span></td>
+                    <td class="p-2.5">${escapeHtml(getEvLocation(ev))}</td>
+                    <td class="p-2.5"><strong>${escapeHtml(getEvTitle(ev))}</strong> <span class="text-slate-500">${getEvEntity(ev) ? "(" + escapeHtml(getEvEntity(ev)) + ")" : ""}</span></td>
+                    <td class="p-2.5">${ev.requires_it ? `نعم${itNotes ? " — " + escapeHtml(itNotes) : ""}` : "لا"}</td>
+                    <td class="p-2.5">${escapeHtml(getEvHospitality(ev) || "-")}</td>
+                    <td class="p-2.5">
+                      <button type="button" data-cancel-id="${escapeHtml(String(ev.id))}" class="cancel-record-btn px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">إلغاء</button>
+                    </td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+    }
+
+    function openEventModal(presetLocation = "", presetType = "event") {
+      const filterVal = document.getElementById("adminDateFilter").value || getTodayISO();
+      const safeDate = filterVal < MIN_START_DATE ? MIN_START_DATE : filterVal;
+      document.getElementById("evDate").min = MIN_START_DATE;
+      document.getElementById("evDate").value = safeDate;
+      document.getElementById("evEntryType").value = presetType;
+      document.getElementById("modalTitleText").textContent = presetType === "visit" ? "تسجيل زيارة جديدة" : "تسجيل موعد جديد";
+      if (presetLocation) {
+        document.getElementById("evLocation").value = presetLocation;
+      }
+      document.getElementById("eventModal").classList.remove("hidden");
+    }
+
+    function closeEventModal() {
+      document.getElementById("eventModal").classList.add("hidden");
+      document.getElementById("eventForm").reset();
+      document.querySelectorAll(".it-req-opt").forEach((cb) => (cb.checked = false));
+      document.getElementById("itDetailsBox").classList.add("hidden");
+    }
+
+    function collectItRequirementsText() {
+      const selectedOpts = Array.from(document.querySelectorAll(".it-req-opt:checked")).map((cb) => cb.value);
+      const extraNote = document.getElementById("evItNotes").value.trim();
+      if (selectedOpts.length && extraNote) return `${selectedOpts.join("، ")} — ${extraNote}`;
+      if (selectedOpts.length) return selectedOpts.join("، ");
+      return extraNote;
+    }
+
+    async function insertRowResilient(rowObj) {
+      let candidate = { ...rowObj };
+      for (let i = 0; i < 8; i++) {
+        const { error } = await supabaseClient.from("papal_events").insert([candidate]);
+        if (!error) return { ok: true };
+
+        const msg = String(error.message || "");
+        const match = msg.match(/Could not find the '([^']+)' column/i);
+        if (match && match[1] && Object.prototype.hasOwnProperty.call(candidate, match[1])) {
+          delete candidate[match[1]];
+          continue;
+        }
+        return { ok: false, error };
+      }
+      return { ok: false, error: new Error("تعذر مطابقة أعمدة الجدول") };
+    }
+
+    async function saveEvent(e) {
+      e.preventDefault();
+      if (!supabaseClient) return alert("الربط السحابي غير مفعّل.");
+
+      const chosenDate = document.getElementById("evDate").value;
+      if (!chosenDate || chosenDate < MIN_START_DATE) {
+        return alert("التشغيل الفعلي يبدأ من 2026-11-01؛ يرجى اختيار تاريخ من 2026-11-01 فما بعد.");
+      }
+
+      const locationVal = document.getElementById("evLocation").value;
+      const floorVal = extractFloorFromLocation(locationVal);
+      const requiresIt = document.getElementById("evRequiresIt").checked;
+      const combinedItNotes = requiresIt ? collectItRequirementsText() : "";
+      const hostOrSubjectVal = document.getElementById("evTitle").value.trim();
+      const guestOrEntityVal = document.getElementById("evEntity").value.trim();
+      const hospVal = document.getElementById("evHospitality").value.trim();
+      const typeVal = document.getElementById("evEntryType").value || "event";
+      const secretVal = document.getElementById("evSecretNotes").value.trim();
+
+      const payload = {
+        id: "ev_" + Date.now(),
+        floor: floorVal,
+        record_type: typeVal,
+        entry_type: typeVal,
+        location: locationVal,
+        event_date: chosenDate,
+        start_time: document.getElementById("evStartTime").value,
+        end_time: document.getElementById("evEndTime").value,
+        host_name: hostOrSubjectVal,
+        guest_name: guestOrEntityVal,
+        title: hostOrSubjectVal,
+        entity: guestOrEntityVal,
+        hospitality_status: hospVal,
+        requires_it: requiresIt,
+        it_notes: combinedItNotes,
+        secret_notes: secretVal
+      };
+
+      const res = await insertRowResilient(payload);
+      if (!res.ok) {
+        console.error("خطأ أثناء حفظ السجل:", res.error);
+        alert("تعذر حفظ السجل: " + (res.error.message || "خطأ غير معروف"));
+        return;
+      }
+
+      closeEventModal();
+      await refreshEvents();
+    }
+
+    initSupabase();
+    setInterval(() => {
+      if (currentRole) renderCurrentRoleView();
+    }, 60000);
+
+    document.getElementById("loginCloudBtn").onclick = openCloudModal;
+    document.getElementById("headerCloudBtn").onclick = openCloudModal;
+    document.getElementById("closeCloudBtn").onclick = closeCloudModal;
+    document.getElementById("closeCloudXBtn").onclick = closeCloudModal;
+    document.getElementById("saveCloudBtn").onclick = saveCloudConfig;
+    document.getElementById("openEventBtn").onclick = () => openEventModal("", "event");
+    document.getElementById("closeEventXBtn").onclick = closeEventModal;
+    document.getElementById("cancelEventBtn").onclick = closeEventModal;
+    document.getElementById("eventForm").onsubmit = saveEvent;
+    document.getElementById("evRequiresIt").onchange = (e) => {
+      document.getElementById("itDetailsBox").classList.toggle("hidden", !e.target.checked);
+    };
+    document.getElementById("printBtn").onclick = () => window.print();
+    document.getElementById("clearAllDataBtn").onclick = clearAllExperimentalData;
+    document.getElementById("refreshBtn").onclick = refreshEvents;
+    document.getElementById("logoutBtn").onclick = logout;
+    document.getElementById("adminDateFilter").onchange = renderAdminView;
+    document.getElementById("adminFloorFilter").onchange = renderAdminView;
+    document.getElementById("adminSpecialFilter").onchange = renderAdminView;
+    document.getElementById("adminSearchInput").oninput = renderAdminView;
+
+    document.getElementById("dismissTomorrowReminderBtn").onclick = () => {
+      reminderDismissed = true;
+      document.getElementById("tomorrowReminderBanner").classList.add("hidden");
+    };
+
+    document.getElementById("jumpToUpcomingBtn").onclick = () => {
+      isUpcomingOpen = true;
+      updateUpcomingVisibilityUI();
+      document.getElementById("upcomingSection").scrollIntoView({ behavior: "smooth" });
+    };
+
+    document.getElementById("toggleUpcomingBtn").onclick = () => {
+      isUpcomingOpen = !isUpcomingOpen;
+      updateUpcomingVisibilityUI();
+    };
+
+    document.getElementById("toggleArchiveBtn").onclick = () => {
+      isArchiveOpen = !isArchiveOpen;
+      updateArchiveVisibilityUI();
+    };
+
+    document.getElementById("adminView").addEventListener("click", (e) => {
+      const bookBtn = e.target.closest(".preset-book-btn");
+      if (bookBtn) {
+        openEventModal(bookBtn.getAttribute("data-preset-loc"), bookBtn.getAttribute("data-preset-type"));
+        return;
+      }
+      const cancelBtn = e.target.closest(".cancel-record-btn");
+      if (cancelBtn) {
+        cancelRecordById(cancelBtn.getAttribute("data-cancel-id"));
+      }
+    });
+  </script>
+</body>
+</html>
